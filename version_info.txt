@@ -1,0 +1,15 @@
+VSVersionInfo(
+  ffi=FixedFileInfo(filevers=(1, 0, 0, 0), prodvers=(1, 0, 0, 0), mask=0x3f, flags=0x0,
+                    OS=0x40004, fileType=0x1, subtype=0x0, date=(0, 0)),
+  kids=[
+    StringFileInfo([StringTable('041204B0', [
+      StringStruct('CompanyName', 'moonjongcheol4'),
+      StringStruct('FileDescription', 'PDF 도구함 - 합치기·나누기·압축·편집'),
+      StringStruct('FileVersion', '1.0.0'),
+      StringStruct('InternalName', 'PDF-Doguham'),
+      StringStruct('OriginalFilename', 'PDF-Doguham.exe'),
+      StringStruct('ProductName', 'PDF 도구함'),
+      StringStruct('ProductVersion', '1.0.0')])]),
+    VarFileInfo([VarStruct('Translation', [0x0412, 1200])])
+  ]
+)
