@@ -2,7 +2,7 @@
 chcp 65001 > nul
 cd /d "%~dp0"
 echo ==========================================
-echo   PDF 도구함 - 실행 파일(.exe) 만들기
+echo   PDF - 실행 파일(.exe) 만들기
 echo ==========================================
 echo.
 where py > nul 2>&1
@@ -17,7 +17,7 @@ if errorlevel 1 (
 )
 tasklist /fi "imagename eq PDF-Doguham.exe" 2>nul | find /i "PDF-Doguham.exe" > nul
 if not errorlevel 1 (
-  echo [!] PDF 도구함이 켜져 있어요. 프로그램을 끈 뒤 다시 실행해 주세요.
+  echo [!] 이 프로그램이 켜져 있어요. 프로그램을 끈 뒤 다시 실행해 주세요.
   pause
   exit /b 1
 )

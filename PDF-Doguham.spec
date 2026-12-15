@@ -1,4 +1,4 @@
-# PyInstaller 설정 파일 - "PDF 도구함" 실행 파일(.exe) 하나로 묶기
+# PyInstaller 설정 파일 - "PDF" 실행 파일(.exe) 하나로 묶기
 # 사용법:  pyinstaller PDF-Doguham.spec
 from PyInstaller.utils.hooks import collect_data_files, collect_dynamic_libs
 

@@ -1,4 +1,4 @@
-"""PDF 도구함 - 화면(GUI)
+"""한결 PDF - 화면(GUI)
 
 PySide6(LGPL-3.0)로 만든 윈도우 프로그램 화면입니다.
 모든 처리는 내 컴퓨터 안에서만 이루어지고, 파일이 인터넷으로 나가지 않습니다.
@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import multiprocessing
 import os
+import re
 import sys
 import time
 import traceback
@@ -26,9 +27,10 @@ from PySide6.QtWidgets import (QAbstractItemView, QApplication, QButtonGroup,
                                QVBoxLayout, QWidget)
 
 import engine as E
+import samtheme
 
-APP_NAME = "PDF 도구함"
-APP_VERSION = "1.0.0"
+APP_NAME = "PDF"
+APP_VERSION = "1.1.0"
 PDF_EXT = (".pdf",)
 IMG_EXT = (".jpg", ".jpeg", ".png", ".bmp", ".gif", ".tif", ".tiff", ".webp")
 
@@ -38,73 +40,73 @@ def resource_path(name: str) -> str:
     return os.path.join(base, name)
 
 
-# ====================================================================== 색과 모양 (다크 테마)
-ACCENT = "#FF6B5E"
+# ====================================================================== 색과 모양 (한결과 같은 밝은 바탕)
+ACCENT = "#C2453B"   # 한결에서 이 프로그램의 색 (빨강)
 STYLE = f"""
-* {{ font-size: 14px; color: #E7E9EE; }}
-QMainWindow, #root {{ background: #14161B; }}
-#sidebar {{ background: #1B1E25; border-right: 1px solid #262A33; }}
-#brand {{ font-size: 20px; font-weight: 800; color: #FFFFFF; padding: 6px 4px; }}
-#brandSub {{ color: #8A90A0; font-size: 12px; padding: 0 4px 14px 4px; }}
+* {{ font-size: 14px; color: #2B302E; }}
+QMainWindow, #root {{ background: #F3F4F1; }}
+#sidebar {{ background: #FFFFFF; border-right: 1px solid #E1E3DD; }}
+#brand {{ font-size: 20px; font-weight: 800; color: #2B302E; padding: 6px 4px; }}
+#brandSub {{ color: #6E7572; font-size: 12px; padding: 0 4px 14px 4px; }}
 #navBtn {{ text-align: left; padding: 11px 14px; border: none; border-radius: 10px;
-          background: transparent; color: #B8BDC9; font-size: 15px; }}
-#navBtn:hover {{ background: #242833; color: #FFFFFF; }}
-#navBtn:checked {{ background: #2B2F3B; color: #FFFFFF; font-weight: 700;
+          background: transparent; color: #4A524F; font-size: 15px; }}
+#navBtn:hover {{ background: #F6F0EE; color: #2B302E; }}
+#navBtn:checked {{ background: #FBE9E6; color: #2B302E; font-weight: 700;
                   border-left: 4px solid {ACCENT}; padding-left: 10px; }}
-#navSection {{ color: #6C7282; font-size: 12px; padding: 14px 6px 4px 6px; }}
-#pageTitle {{ font-size: 24px; font-weight: 800; color: #FFFFFF; }}
-#pageDesc {{ color: #9AA0AE; font-size: 14px; }}
-#card {{ background: #1C1F27; border: 1px solid #2A2E39; border-radius: 14px; }}
-#cardTitle {{ font-weight: 700; color: #FFFFFF; font-size: 15px; }}
-#hint {{ color: #8A90A0; font-size: 13px; }}
-QPushButton {{ background: #2A2E39; border: 1px solid #353A47; border-radius: 9px;
-              padding: 8px 14px; color: #E7E9EE; }}
-QPushButton:hover {{ background: #333846; border-color: #454B5B; }}
-QPushButton:pressed {{ background: #23262F; }}
-QPushButton:disabled {{ color: #5F6575; background: #20232B; border-color: #2A2E39; }}
+#navSection {{ color: #6E7572; font-size: 12px; padding: 14px 6px 4px 6px; }}
+#pageTitle {{ font-size: 24px; font-weight: 800; color: #2B302E; }}
+#pageDesc {{ color: #6E7572; font-size: 14px; }}
+#card {{ background: #FFFFFF; border: 1px solid #E1E3DD; border-radius: 14px; }}
+#cardTitle {{ font-weight: 700; color: #2B302E; font-size: 15px; }}
+#hint {{ color: #6E7572; font-size: 13px; }}
+QPushButton {{ background: #FFFFFF; border: 1px solid #D9DCD5; border-radius: 9px;
+              padding: 8px 14px; color: #2B302E; }}
+QPushButton:hover {{ background: #FBEFED; border-color: #D9B5B0; }}
+QPushButton:pressed {{ background: #F3DEDB; }}
+QPushButton:disabled {{ color: #9AA19E; background: #F3F4F1; border-color: #E1E3DD; }}
 QPushButton#primary {{ background: {ACCENT}; border: none; color: #FFFFFF; font-weight: 800;
                       padding: 12px 26px; font-size: 15px; }}
-QPushButton#primary:hover {{ background: #FF8277; }}
-QPushButton#primary:disabled {{ background: #4A3533; color: #9A7F7B; }}
-QPushButton#danger:hover {{ background: #4A2B2B; border-color: #7A3B3B; }}
-QListWidget {{ background: #16181E; border: 1px solid #2A2E39; border-radius: 12px; padding: 6px;
+QPushButton#primary:hover {{ background: #A93A31; }}
+QPushButton#primary:disabled {{ background: #EBD3D0; color: #8A5F5A; }}
+QPushButton#danger:hover {{ background: #FBE3E0; border-color: #D98A82; }}
+QListWidget {{ background: #FFFFFF; border: 1px solid #E1E3DD; border-radius: 12px; padding: 6px;
               outline: none; }}
 QListWidget::item {{ padding: 8px; border-radius: 8px; margin: 2px; }}
-QListWidget::item:selected {{ background: #3A2E30; border: 1px solid {ACCENT}; color: #FFFFFF; }}
-QListWidget::item:hover {{ background: #22252E; }}
-QListWidget#pageGrid::item {{ padding: 4px; margin: 0px; color: #C9CDD6; }}
-QListWidget#pageGrid::item:selected {{ background: #3A2E30; border: 2px solid {ACCENT}; color: #FFFFFF; }}
-QLineEdit, QSpinBox, QDoubleSpinBox, QComboBox {{ background: #16181E; border: 1px solid #353A47;
+QListWidget::item:selected {{ background: #FBE9E6; border: 1px solid {ACCENT}; color: #2B302E; }}
+QListWidget::item:hover {{ background: #F6F6F3; }}
+QListWidget#pageGrid::item {{ padding: 4px; margin: 0px; color: #4A524F; }}
+QListWidget#pageGrid::item:selected {{ background: #FBE9E6; border: 2px solid {ACCENT}; color: #2B302E; }}
+QLineEdit, QSpinBox, QDoubleSpinBox, QComboBox {{ background: #FFFFFF; border: 1px solid #D9DCD5;
               border-radius: 8px; padding: 7px 10px; selection-background-color: {ACCENT}; }}
 QLineEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus, QComboBox:focus {{ border-color: {ACCENT}; }}
-QComboBox QAbstractItemView {{ background: #1C1F27; border: 1px solid #353A47;
-              selection-background-color: #3A2E30; }}
+QComboBox QAbstractItemView {{ background: #FFFFFF; border: 1px solid #D9DCD5;
+              selection-background-color: #FBE9E6; }}
 QRadioButton, QCheckBox {{ spacing: 8px; padding: 4px 0; }}
 QRadioButton::indicator, QCheckBox::indicator {{ width: 18px; height: 18px; }}
-QRadioButton::indicator {{ border-radius: 10px; border: 2px solid #4A5060; background: #16181E; }}
+QRadioButton::indicator {{ border-radius: 10px; border: 2px solid #A3AAA6; background: #FFFFFF; }}
 QRadioButton::indicator:checked {{ border: 2px solid {ACCENT};
     background: qradialgradient(cx:0.5, cy:0.5, radius:0.5, fx:0.5, fy:0.5,
-                stop:0 {ACCENT}, stop:0.5 {ACCENT}, stop:0.6 #16181E, stop:1 #16181E); }}
+                stop:0 {ACCENT}, stop:0.5 {ACCENT}, stop:0.6 #FFFFFF, stop:1 #FFFFFF); }}
 QAbstractSpinBox::up-button, QAbstractSpinBox::down-button {{ width: 0px; border: none; }}
-QCheckBox::indicator {{ border-radius: 5px; border: 2px solid #4A5060; background: #16181E; }}
+QCheckBox::indicator {{ border-radius: 5px; border: 2px solid #A3AAA6; background: #FFFFFF; }}
 QCheckBox::indicator:checked {{ background: {ACCENT}; border-color: {ACCENT}; image: url(CHECK_PNG); }}
-#statusBar {{ background: #1B1E25; border-top: 1px solid #262A33; }}
-QProgressBar {{ background: #16181E; border: 1px solid #2A2E39; border-radius: 6px; height: 12px;
+#statusBar {{ background: #FFFFFF; border-top: 1px solid #E1E3DD; }}
+QProgressBar {{ background: #FFFFFF; border: 1px solid #E1E3DD; border-radius: 6px; height: 12px;
                text-align: center; font-size: 11px; }}
 QProgressBar::chunk {{ background: {ACCENT}; border-radius: 5px; }}
-#dropZone {{ background: #16181E; border: 2px dashed #3A3F4C; border-radius: 14px; }}
-#dropZone[hover="true"] {{ border-color: {ACCENT}; background: #1F1A1C; }}
-#dropTitle {{ font-size: 15px; font-weight: 700; color: #FFFFFF; }}
-#levelCard {{ background: #16181E; border: 1px solid #2F3340; border-radius: 12px; }}
-#levelCard[on="true"] {{ border: 2px solid {ACCENT}; background: #221B1D; }}
-#levelName {{ font-weight: 800; font-size: 16px; color: #FFFFFF; }}
-#resultOk {{ color: #6EE7A8; }}
-#resultWarn {{ color: #FFC266; }}
+#dropZone {{ background: #FFFFFF; border: 2px dashed #CBD0C9; border-radius: 14px; }}
+#dropZone[hover="true"] {{ border-color: {ACCENT}; background: #FDF1EF; }}
+#dropTitle {{ font-size: 15px; font-weight: 700; color: #2B302E; }}
+#levelCard {{ background: #FFFFFF; border: 1px solid #E1E3DD; border-radius: 12px; }}
+#levelCard[on="true"] {{ border: 2px solid {ACCENT}; background: #FDF1EF; }}
+#levelName {{ font-weight: 800; font-size: 16px; color: #2B302E; }}
+#resultOk {{ color: #1E7A45; }}
+#resultWarn {{ color: #9A5A08; }}
 QScrollBar:vertical {{ background: transparent; width: 10px; margin: 2px; }}
-QScrollBar::handle:vertical {{ background: #3A3F4C; border-radius: 4px; min-height: 30px; }}
+QScrollBar::handle:vertical {{ background: #CBD0C9; border-radius: 4px; min-height: 30px; }}
 QScrollBar::add-line, QScrollBar::sub-line {{ height: 0; }}
-QToolTip {{ background: #2A2E39; color: #FFFFFF; border: 1px solid #454B5B; padding: 6px; }}
-QMessageBox, QInputDialog, QFileDialog {{ background: #1C1F27; }}
+QToolTip {{ background: #FFFFFF; color: #2B302E; border: 1px solid #D9B5B0; padding: 6px; }}
+QMessageBox, QInputDialog, QFileDialog {{ background: #FFFFFF; }}
 """
 
 
@@ -823,11 +825,11 @@ class OrganizePage(QWidget):
         try:
             rows = self._order_rows()
             shown = " → ".join(str(r + 1) for r in rows[:12]) + (" …" if len(rows) > 12 else "")
-            self.order_info.setStyleSheet("color: #6EE7A8;")
+            self.order_info.setStyleSheet("color: #1E7A45;")
             self.order_info.setText(f"{shown}  ({len(rows)}쪽)")
             self.b_order.setEnabled(True)
         except ValueError as e:
-            self.order_info.setStyleSheet("color: #FFC266;")
+            self.order_info.setStyleSheet("color: #9A5A08;")
             self.order_info.setText(str(e).replace(" 예: 1-3, 5, 7-9", " 예: 7, 2, 3"))
             self.b_order.setEnabled(False)
 
@@ -1344,8 +1346,8 @@ class AboutPage(QWidget):
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle(APP_NAME)
-        icon_file = resource_path("icon.ico")
+        self.setWindowTitle(f"{APP_NAME} · 합치기와 줄이기")
+        icon_file = samtheme.icon_path("pdf", resource_path("icon.ico"))
         if os.path.exists(icon_file):
             self.setWindowIcon(QIcon(icon_file))
         self.resize(1180, 780)
@@ -1377,9 +1379,8 @@ class MainWindow(QMainWindow):
         brow = QHBoxLayout()
         brow.setSpacing(8)
         logo = QLabel()
-        logo_file = resource_path("icon.png")
-        if os.path.exists(logo_file):
-            logo.setPixmap(QPixmap(logo_file).scaled(30, 30, Qt.KeepAspectRatio, Qt.SmoothTransformation))
+        if not self.windowIcon().isNull():
+            logo.setPixmap(self.windowIcon().pixmap(32, 32))
         brand = QLabel(APP_NAME)
         brand.setObjectName("brand")
         brow.addWidget(logo)
@@ -1556,12 +1557,12 @@ class MainWindow(QMainWindow):
         if out_path:
             self.last_dir = os.path.dirname(out_path)
         self.status.setText("✅ " + text)
-        self.status.setStyleSheet("color: #6EE7A8; font-weight: 700;")
+        self.status.setStyleSheet("color: #1E7A45; font-weight: 700;")
         self.open_btn.setVisible(bool(out_path))
 
     def toast(self, text: str, warn: bool = False):
         self.status.setText(("⚠ " if warn else "") + text)
-        self.status.setStyleSheet("color: #FFC266;" if warn else "")
+        self.status.setStyleSheet("color: #9A5A08;" if warn else "")
         self.open_btn.setVisible(False)
 
     def open_folder(self):
@@ -1585,10 +1586,14 @@ def main():
             pass
     app = QApplication(sys.argv)
     app.setApplicationName(APP_NAME)
-    f = QFont("Malgun Gothic" if sys.platform.startswith("win") else "Noto Sans CJK KR")
+    family, has_bold = samtheme.load_font()   # 한결에서 고른 글꼴 (없으면 맑은 고딕)
+    f = QFont(family or ("Malgun Gothic" if sys.platform.startswith("win") else "Noto Sans CJK KR"))
     f.setPixelSize(14)
     app.setFont(f)
-    app.setStyleSheet(STYLE.replace("CHECK_PNG", resource_path("check.png").replace("\\", "/")))
+    style = STYLE.replace("CHECK_PNG", resource_path("check.png").replace("\\", "/"))
+    if family and not has_bold:   # 굵은 글꼴이 따로 없는 글꼴은 억지로 굵게 하면 뭉개져 보인다
+        style = re.sub(r"font-weight:\s*\d+;", "", style)
+    app.setStyleSheet(style)
     w = MainWindow()
     w.show()
     try:  # 켜는 중 화면 닫기 (exe로 실행할 때만 있음)
