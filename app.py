@@ -14,9 +14,10 @@ import traceback
 from typing import Callable, Optional
 
 from PIL.ImageQt import ImageQt
-from PySide6.QtCore import QObject, QSize, Qt, QThread, QTimer, QUrl, Signal
-from PySide6.QtGui import (QAction, QDesktopServices, QFont, QIcon, QKeySequence,
-                           QPixmap, QTransform)
+from PySide6.QtCore import (QItemSelectionModel, QObject, QPoint, QRect, QSize, Qt,
+                            QThread, QTimer, QUrl, Signal)
+from PySide6.QtGui import (QAction, QColor, QCursor, QDesktopServices, QDrag, QFont, QIcon, QKeySequence,
+                           QPainter, QPen, QPixmap, QTransform)
 from PySide6.QtWidgets import (QAbstractItemView, QApplication, QButtonGroup,
                                QCheckBox, QComboBox, QDoubleSpinBox, QFileDialog,
                                QFrame, QGridLayout, QHBoxLayout, QInputDialog,
@@ -561,12 +562,112 @@ class PageGrid(QListWidget):
         else:
             super().dragEnterEvent(e)
 
+    # 끌어 옮기기: 한결의 타일과 똑같이, 놓으면 들어갈 자리의 쪽에 테두리를 보여 주고 그 자리로 옮긴다.
+    def place_at(self, pos) -> int:
+        """pos에서 놓으면 들어갈 자리의 쪽 번호(0부터). 쪽 사이 틈이나 빈 곳이면 같은 줄에서 가장 가까운 쪽."""
+        def gap(v, lo, hi):
+            return lo - v if v < lo else v - hi if v > hi else 0
+        best, at = None, -1
+        for i in range(self.count()):
+            r = self.visualRect(self.indexFromItem(self.item(i)))
+            # 가로로 누운 쪽은 그림이 낮다. 줄을 찾을 때는 높이를 칸 높이로 똑같이 본다
+            far = (gap(pos.y(), r.top(), r.top() + self.gridSize().height() - 1), gap(pos.x(), r.left(), r.right()))
+            if best is None or far < best:
+                best, at = far, i
+        return at
+
+    def move_to(self, target: int) -> bool:
+        """고른 쪽들을 target 자리로. 뒤로 옮길 때는 그 쪽 뒤, 앞으로 옮길 때는 그 쪽 앞이어야 놓은 자리에 들어간다."""
+        rows = sorted(self.row(i) for i in self.selectedItems())
+        if not rows or target < 0 or target in rows:
+            return False
+        spot = self.item(target)
+        forward = rows[0] < target
+        taken = [self.takeItem(r) for r in reversed(rows)][::-1]
+        at = self.row(spot) + (1 if forward else 0)
+        for k, it in enumerate(taken):
+            self.insertItem(at + k, it)
+        self.clearSelection()
+        for it in taken:
+            it.setSelected(True)
+        self.setCurrentItem(taken[0], QItemSelectionModel.NoUpdate)
+        return True
+
+    def show_place(self, row: int):
+        row = -1 if row >= 0 and self.item(row).isSelected() else row
+        if row != self._place:
+            self._place = row
+            self.viewport().update()
+
+    def paintEvent(self, e):
+        super().paintEvent(e)
+        if not 0 <= self._place < self.count():
+            return
+        r = self.visualRect(self.indexFromItem(self.item(self._place))).adjusted(-5, 1, 5, 2)
+        p = QPainter(self.viewport())
+        p.setRenderHint(QPainter.Antialiasing)
+        fill = QColor(ACCENT)
+        fill.setAlpha(38)
+        p.setBrush(fill)
+        p.setPen(QPen(QColor(ACCENT), 3))
+        p.drawRoundedRect(r, 9, 9)
+
+    def startDrag(self, actions):
+        """끌고 다니는 그림은 작고 비치게 해서 놓을 자리가 가려지지 않게 한다."""
+        items = self.selectedItems()
+        if not items:
+            return
+        first = min(items, key=self.row)
+        pic = first.icon().pixmap(QSize(84, 84))
+        n = len(items)
+        ghost = QPixmap(pic.width() + 14, pic.height() + 14)
+        ghost.fill(Qt.transparent)
+        p = QPainter(ghost)
+        p.setRenderHint(QPainter.Antialiasing)
+        p.setOpacity(0.75)
+        p.drawPixmap(0, 14, pic)
+        p.setOpacity(1)
+        p.setPen(QPen(QColor(ACCENT), 1))
+        p.setBrush(Qt.NoBrush)
+        p.drawRect(0, 14, pic.width() - 1, pic.height() - 1)
+        if n > 1:      # 여러 쪽이면 몇 쪽인지
+            p.setBrush(QColor(ACCENT))
+            dot = QRect(ghost.width() - 28, 0, 27, 27)
+            p.drawEllipse(dot)
+            p.setPen(Qt.white)
+            p.drawText(dot, Qt.AlignCenter, str(n))
+        p.end()
+        drag = QDrag(self)
+        drag.setMimeData(self.model().mimeData(self.selectedIndexes()))
+        drag.setPixmap(ghost)
+        drag.setHotSpot(QPoint(-10, -6))
+        self._wheel.start()
+        drag.exec(Qt.MoveAction)
+        self._wheel.stop()
+        self.show_place(-1)
+
+    def _edge_scroll(self):
+        """끌다가 위나 아래 끝에 가면 저절로 넘긴다."""
+        y = self.viewport().mapFromGlobal(QCursor.pos()).y()
+        h = self.viewport().height()
+        bar = self.verticalScrollBar()
+        if -40 < y < 36:
+            bar.setValue(bar.value() - 24)
+        elif h - 36 < y < h + 40:
+            bar.setValue(bar.value() + 24)
+
     def dragMoveEvent(self, e):
         if e.mimeData().hasUrls() or e.source() is self:
-            e.setDropAction(Qt.MoveAction)
+            e.setDropAction(Qt.MoveAction if e.source() is self else Qt.CopyAction)
             e.accept()
+            if e.source() is self:
+                self.show_place(self.place_at(e.position().toPoint()))
         else:
             e.ignore()
+
+    def dragLeaveEvent(self, e):
+        self.show_place(-1)
+        super().dragLeaveEvent(e)
 
     def dropEvent(self, e):
         if e.mimeData().hasUrls():
@@ -575,32 +676,28 @@ class PageGrid(QListWidget):
                 self.files_dropped.emit(ps)
             e.acceptProposedAction()
         elif e.source() is self:
-            # 끌어 옮기기: 놓은 위치 앞(또는 뒤)으로 선택한 쪽들을 옮김
-            pos = e.position().toPoint()
-            target = self.indexAt(pos)
-            if target.isValid():
-                rect = self.visualRect(target)
-                row = target.row() + (1 if pos.x() > rect.center().x() else 0)
-            else:
-                row = self.count()
-            sel_rows = sorted(self.row(i) for i in self.selectedItems())
-            if sel_rows:
-                taken = [self.takeItem(r) for r in reversed(sel_rows)][::-1]
-                row -= sum(1 for r in sel_rows if r < row)
-                for k, it in enumerate(taken):
-                    self.insertItem(row + k, it)
-                self.clearSelection()
-                for it in taken:
-                    it.setSelected(True)
+            target = self.place_at(e.position().toPoint())
+            self.show_place(-1)
+            bar = self.verticalScrollBar()
+            seen = bar.value()
+            if self.move_to(target):
                 self.pages_moved.emit()
+
+            def settle():      # 옮긴 뒤에도 보던 곳 그대로
+                self.doItemsLayout()
+                bar.setValue(seen)
+            settle()
+            QTimer.singleShot(0, settle)
             e.setDropAction(Qt.IgnoreAction)
             e.accept()
-            QTimer.singleShot(0, self.doItemsLayout)
         else:
             e.ignore()
 
     def __init__(self):
         super().__init__()
+        self._place = -1                       # 지금 놓으면 들어갈 자리 (-1이면 표시 없음)
+        self._wheel = QTimer(self, interval=40)
+        self._wheel.timeout.connect(self._edge_scroll)
         self.setObjectName("pageGrid")
         self.setViewMode(QListView.IconMode)
         self.setIconSize(QSize(150, 150))
