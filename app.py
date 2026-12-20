@@ -48,20 +48,20 @@ STYLE = f"""
 QMainWindow, #root {{ background: #F3F4F1; }}
 #sidebar {{ background: #FFFFFF; border-right: 1px solid #E1E3DD; }}
 #brand {{ font-size: 20px; font-weight: 800; color: #2B302E; padding: 6px 4px; }}
-#brandSub {{ color: #6E7572; font-size: 12px; padding: 0 4px 14px 4px; }}
+#brandSub {{ color: #5C6360; font-size: 12px; padding: 0 4px 14px 4px; }}
 #navBtn {{ text-align: left; padding: 11px 14px; border: none; border-radius: 10px;
           background: transparent; color: #4A524F; font-size: 15px; }}
 #navBtn:hover {{ background: #F6F0EE; color: #2B302E; }}
 #navBtn:checked {{ background: #FBE9E6; color: #2B302E; font-weight: 700;
                   border-left: 4px solid {ACCENT}; padding-left: 10px; }}
-#navSection {{ color: #6E7572; font-size: 12px; padding: 14px 6px 4px 6px; }}
+#navSection {{ color: #5C6360; font-size: 12px; padding: 14px 6px 4px 6px; }}
 #pageTitle {{ font-size: 24px; font-weight: 800; color: #2B302E; }}
-#pageDesc {{ color: #6E7572; font-size: 14px; }}
+#pageDesc {{ color: #5C6360; font-size: 14px; }}
 #card {{ background: #FFFFFF; border: 1px solid #E1E3DD; border-radius: 14px; }}
 #cardTitle {{ font-weight: 700; color: #2B302E; font-size: 15px; }}
-#hint {{ color: #6E7572; font-size: 13px; }}
+#hint {{ color: #5C6360; font-size: 13px; }}
 QPushButton {{ background: #FFFFFF; border: 1px solid #D9DCD5; border-radius: 9px;
-              padding: 8px 14px; color: #2B302E; }}
+              padding: 8px 14px; color: #2B302E; min-height: 24px; }}
 QPushButton:hover {{ background: #FBEFED; border-color: #D9B5B0; }}
 QPushButton:pressed {{ background: #F3DEDB; }}
 QPushButton:disabled {{ color: #9AA19E; background: #F3F4F1; border-color: #E1E3DD; }}
@@ -78,7 +78,7 @@ QListWidget::item:hover {{ background: #F6F6F3; }}
 QListWidget#pageGrid::item {{ padding: 4px; margin: 0px; color: #4A524F; }}
 QListWidget#pageGrid::item:selected {{ background: #FBE9E6; border: 2px solid {ACCENT}; color: #2B302E; }}
 QLineEdit, QSpinBox, QDoubleSpinBox, QComboBox {{ background: #FFFFFF; border: 1px solid #D9DCD5;
-              border-radius: 8px; padding: 7px 10px; selection-background-color: {ACCENT}; }}
+              border-radius: 8px; padding: 7px 10px; min-height: 24px; selection-background-color: {ACCENT}; }}
 QLineEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus, QComboBox:focus {{ border-color: {ACCENT}; }}
 QComboBox QAbstractItemView {{ background: #FFFFFF; border: 1px solid #D9DCD5;
               selection-background-color: #FBE9E6; }}
