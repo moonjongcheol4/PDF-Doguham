@@ -29,6 +29,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QApplication, QButtonGroup,
 
 import engine as E
 import samtheme
+import smooth
 
 APP_NAME = "PDF"
 APP_VERSION = "1.1.0"
@@ -859,6 +860,10 @@ class OrganizePage(QWidget):
             pm: QPixmap = it.data(Qt.UserRole + 1)
             if ref.rotate % 360:
                 pm = pm.transformed(QTransform().rotate(ref.rotate), Qt.SmoothTransformation)
+            dpr = self.grid.devicePixelRatioF()   # 보여 줄 크기로 한 번만 줄여 둔다 (스크롤이 가벼워짐)
+            side = int(self.grid.iconSize().width() * dpr)
+            pm = pm.scaled(side, side, Qt.KeepAspectRatio, Qt.SmoothTransformation)
+            pm.setDevicePixelRatio(dpr)
             ic = QIcon(pm)
             ic.addPixmap(pm, QIcon.Selected)  # 선택해도 파랗게 덮이지 않게
             it.setIcon(ic)
@@ -1681,6 +1686,7 @@ def main():
             ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("moonjongcheol.pdfdogu")
         except Exception:
             pass
+    smooth.before_app()          # 윈도우에서 글자를 또렷하게 (QApplication 전에)
     app = QApplication(sys.argv)
     app.setApplicationName(APP_NAME)
     family, has_bold = samtheme.load_font()   # 한결에서 고른 글꼴 (없으면 맑은 고딕)
@@ -1693,6 +1699,7 @@ def main():
     app.setStyleSheet(style)
     w = MainWindow()
     w.show()
+    smooth.install(app, w)       # 부드러운 스크롤·화면 전환
     try:  # 켜는 중 화면 닫기 (exe로 실행할 때만 있음)
         import pyi_splash
         pyi_splash.close()
