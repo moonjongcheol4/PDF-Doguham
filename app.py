@@ -1697,6 +1697,7 @@ def main():
     if family and not has_bold:   # 굵은 글꼴이 따로 없는 글꼴은 억지로 굵게 하면 뭉개져 보인다
         style = re.sub(r"font-weight:\s*\d+;", "", style)
     app.setStyleSheet(style)
+    smooth.smooth_text(app)      # 글자를 부드럽게 (창을 만들기 전에)
     w = MainWindow()
     w.show()
     smooth.install(app, w)       # 부드러운 스크롤·화면 전환
