@@ -32,7 +32,7 @@ import samtheme
 import smooth
 
 APP_NAME = "PDF"
-APP_VERSION = "1.1.0"
+APP_VERSION = "1.2.0"
 PDF_EXT = (".pdf",)
 IMG_EXT = (".jpg", ".jpeg", ".png", ".bmp", ".gif", ".tif", ".tiff", ".webp")
 
